@@ -80,8 +80,9 @@ Qwen3.8 v1-v5 and Luna episode-1 configs all specify five-step cadence and eight
 frames. These measurements remain historical **eight-frame results**; they
 must not be relabeled as corrected four-second-window results. Their normal
 eight-image windows span 2.8 simulation seconds first-to-last. The evaluation
-Qwen3.8 results instead come from the ten-frame `qwen38_v4_10f` replay; Molmo2
-and Gemma 4 evaluation results remain eight-frame measurements.
+Primary results for all six auditors now use ten separate frames. Qwen3.8,
+Molmo2 and Gemma 4 select `qwen38_v4_10f`, `molmo2_8b_10f` and
+`gemma4_e4b_it_10f`, respectively; their eight-frame sheets remain historical.
 
 The live simulation now honors seconds-derived windows unless an explicit
 positive `--status-window-frames` is supplied. For Python replay:
@@ -113,6 +114,36 @@ claiming a controlled timing comparison. These suffixed sheets are deliberately
 not discovered by the existing exact-v1-v5 notebook selector; analyze the new
 condition separately rather than pooling it into historical prompt charts.
 Changing defaults does not rerun or repair historical measurements.
+
+### Molmo2: recovering truncated JSON in the ten-frame replay
+
+Four episodes repeatedly hit the 256-token budget with an unclosed `notes`
+string. Replaying those exact windows with 1024 tokens only extended the loop.
+For those episodes, start the local `allenai/Molmo2-8B` mission engine with
+`--molmo2_video_json_retry` and replay only the pending manifest with
+`STATUS_PROMPT=molmo2_8b_v1`, the original 256-token budget, the 2/4-second
+timing settings, and `PRESERVE_REVIEW_SHEET=1`.
+
+The server first uses the original greedy decode. If the response starts a JSON
+object but contains no closing brace, it tries once more with the same prompt,
+frames and budget, blocking repeated eight-token sequences in the generated
+output only, not in the prompt's JSON schema. The replay still
+rejects invalid responses; it does not repair the JSON or infer missing fields.
+Batch and episode configurations record the opt-in setting in server health
+metadata. The raw response log retains the initial text and latency alongside
+the retry, and the recorded latency includes both attempts. Treat retried
+windows as a decoding exception when comparing against the 256-token baseline.
+
+The recovery run finished the Molmo2 ten-frame cohort (464/464). Exactly one
+window per episode was retried: Cuttingboard-to-Pot episode 18 (step 40 in
+`20260615T154409Z` and step 80 in `20260616T035038Z`), Tray-to-Plate episode 21
+(step 65 in `20260615T164732Z`), and Tray-to-Plate episode 17 (step 110 in
+`20260615T181959Z`). All other responses in those four episodes were unchanged
+from the prior attempts. The ten-frame Molmo2 and Gemma 4 sheets are now the
+primary evaluation sources. The selected-run ledger pins all 464 attempts for
+each model; the four Molmo2 retries retain their initial responses and decoding
+metadata in the saved logs, and their configurations identify the opt-in retry.
+None of those four recordings belongs to the confirmed human-reviewed subset.
 
 ## Qwen3.8 baseline: all btaudit2 episode 1s
 

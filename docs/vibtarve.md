@@ -96,9 +96,12 @@ sheets. The refreshed dataset exports compare all six
 primary auditors on each recording's own BT. Qwen3-VL and Qwen3.5 therefore
 change (for example, node-level balanced accuracy is now 0.734 and 0.802), as does
 Qwen3.8 (mission-level balanced accuracy 0.813, previously 0.709; node-level 0.743,
-previously 0.737), while Molmo2, Gemma 4 and Luna 6 are unchanged. Reconcile manuscript numbers
-with the refreshed [paper bundle](../data/derived/vibtarve_paper/index.html)
-before citing them.
+previously 0.737). Molmo2 and Gemma 4 now also use ten frames:
+their mission-level balanced accuracies are 0.519 and 0.612, and their node-level
+balanced accuracies are 0.646 and 0.637, respectively. All six primary auditors
+use ten separate images per full window; Luna 6 is unchanged. The refreshed
+[paper bundle](../data/derived/vibtarve_paper/index.html) supplies the current
+tables and figures.
 
 The local snapshot also includes 24 episode-1 prompt-tuning recordings, separate
 from the 464 episode-2--21 evaluation recordings. Its verified 464/464 v4 model

@@ -198,9 +198,11 @@ the original Luna environment without editing workbooks or repeating inference.
 Seven unreadable, unreviewed videos retain completion decisions but have
 explicitly unavailable numeric video times; no duration is inferred for them.
 Other Luna revisions remain tuning evidence, not evaluation models.
-Luna, Qwen3-VL, Qwen3.5 and Qwen3.8 use ten separate images per full window,
-while Molmo2 and Gemma 4 use eight-frame windows; prompts and token budgets are
-model-specific, so this is not a controlled input-matched comparison.
+All six primary auditors use ten separate images per full window, with a
+two-simulation-second evaluation cadence and a six-image startup window.
+Molmo2 and Gemma 4 evaluation fields select `molmo2_8b_10f` and
+`gemma4_e4b_it_10f`; episode-1 tuning sheets remain historical.
+Prompts and token budgets are model-specific.
 Use `--force` (or
 `force_rebuild=True` in Python) after editing source workbooks; schema
 compatibility alone does not detect content edits. The paper CSV reader

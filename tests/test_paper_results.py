@@ -737,12 +737,18 @@ class CorrectedReplaySelectionTests(unittest.TestCase):
                 )
 
     def test_sheet_selection_has_no_fallback_for_evaluation_episodes(self):
-        spec = dataset.MODEL_SPECS[0]
-        names = ["Sheet2_MissionEngine_Review", "qwen3_v1_BTfix", "qwen3_v1_BTfix_backup"]
-        self.assertEqual(dataset._select_model_sheet(names, spec, 7), "qwen3_v1_BTfix")
-        self.assertIsNone(dataset._select_model_sheet(names[:1] + names[2:], spec, 7))
-        self.assertEqual(dataset._select_model_sheet(names, spec, 1), "Sheet2_MissionEngine_Review")
-        self.assertEqual(dataset._select_model_sheet(names, spec), "Sheet2_MissionEngine_Review")
+        for model, original, primary in (
+            ("qwen3", "Sheet2_MissionEngine_Review", "qwen3_v1_BTfix"),
+            ("molmo2", "sheet5_molmo2_8b_missionEngine_review", "molmo2_8b_10f"),
+            ("gemma4", "sheet6_gemma4_e4b_it_missionEngine_review", "gemma4_e4b_it_10f"),
+        ):
+            with self.subTest(model=model):
+                spec = next(spec for spec in dataset.MODEL_SPECS if spec.model_name == model)
+                names = [original, primary, primary + "_backup"]
+                self.assertEqual(dataset._select_model_sheet(names, spec, 7), primary)
+                self.assertIsNone(dataset._select_model_sheet(names[:1] + names[2:], spec, 7))
+                self.assertEqual(dataset._select_model_sheet(names, spec, 1), original)
+                self.assertEqual(dataset._select_model_sheet(names, spec), original)
 
     def test_only_evaluation_episodes_must_have_every_model_and_slots_follow_required_nodes(self):
         columns = {f"{spec.prefix}_sheet_present": [True, False] for spec in dataset.ALL_MODEL_SPECS}

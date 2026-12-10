@@ -15,7 +15,7 @@ import time
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 import zmq
 from openai import APIStatusError, APITimeoutError
@@ -191,6 +191,38 @@ class VllmTests(unittest.TestCase):
         self.ctx.enabled = False
         self.assertIsNone(mission_engine.generate_text_only_response(self.ctx, "hello"))
         self.assertEqual(self.requests, [])
+
+    def test_molmo2_video_retry_only_targets_unclosed_json(self):
+        self.assertTrue(mission_server._molmo2_json_retry_needed('  {"status":"running","notes":"repeating'))
+        for text in ('{"status":"running","notes":"visible"}', "A robot moves.", None):
+            with self.subTest(text=text):
+                self.assertFalse(mission_server._molmo2_json_retry_needed(text))
+
+    def test_molmo2_video_retry_passes_ngram_blocking_only_when_requested(self):
+        local = QwenContext(enabled=True, model_family="molmo2", model=Mock(), processor=Mock())
+        input_ids = MagicMock(shape=(1, 2))
+        input_ids.__iter__.return_value = [[1, 2]]
+        local.processor.apply_chat_template.return_value.to.return_value = {"input_ids": input_ids}
+        local.model.generate.return_value = [[1, 2, 3]]
+        local.processor.batch_decode.return_value = ['{"status":"running"}']
+
+        mission_engine.generate_text_video_response(local, ["frame"], "status", 256)
+        local.model.generate.assert_called_once_with(input_ids=input_ids, max_new_tokens=256, do_sample=False)
+        local.model.generate.reset_mock()
+        transformers = Mock()
+        with patch.dict(sys.modules, {"transformers": transformers}):
+            mission_engine.generate_text_video_response(local, ["frame"], "status", 256, no_repeat_ngram_size=8)
+        (processor,) = local.model.generate.call_args.kwargs["logits_processor"]
+        local.model.generate.assert_called_once_with(
+            input_ids=input_ids, max_new_tokens=256, do_sample=False, logits_processor=[processor],
+        )
+        generated_ids, scores = MagicMock(), object()
+        processor(generated_ids, scores)
+        transformers.NoRepeatNGramLogitsProcessor.assert_called_once_with(8)
+        generated_ids.__getitem__.assert_called_once_with((slice(None), slice(2, None)))
+        transformers.NoRepeatNGramLogitsProcessor.return_value.assert_called_once_with(
+            generated_ids.__getitem__.return_value, scores,
+        )
 
     def test_release_closes_http_client_without_stopping_vllm(self):
         with patch.object(self.client._client, "close") as close:
