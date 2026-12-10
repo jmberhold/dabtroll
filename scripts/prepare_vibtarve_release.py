@@ -666,15 +666,14 @@ Every primary run has the reviewed node count. Unreached positions inside a cont
 remain incomplete; missing model episodes are not negatives. Positional agreement does not
 establish semantic equivalence of auditor and human wording.
 
-Machine/simulation time differs from review-video time. Qwen3-VL, Qwen3.5, Qwen3.8 and Luna
+Machine/simulation time differs from review-video time. All six primary auditors'
 video times are simulation time scaled to the measured video duration; original timestamps and
 timing-basis metadata are retained. Seven unreadable, unreviewed videos have no video time
-for those four auditors. Molmo2 and Gemma 4 retain stored sheet times.
-Qwen3-VL, Qwen3.5, Qwen3.8 and Luna receive ten separate frames per window; Molmo2 and
-Gemma 4 use at most eight frames. Qwen3.8 evaluation uses the `qwen38_v4_10f` replay of the
-unchanged v4 prompt; its episode-1 prompt development used eight-frame contact sheets.
-Prompts and token budgets are
-model-specific, so these are not controlled input-matched model comparisons.
+for all six auditors. Every primary auditor receives ten separate frames per full window,
+evaluated every two simulation seconds with a six-frame startup window. Molmo2 and Gemma 4
+evaluation uses `molmo2_8b_10f` and `gemma4_e4b_it_10f`; Qwen3.8 uses `qwen38_v4_10f`.
+Historical eight-frame and episode-1 prompt-development sheets remain provenance, not
+primary evaluation inputs. Prompts and token budgets are model-specific.
 
 Unreadable videos are excluded from playable media, not from episode/node/annotation
 tables or available saved frames. Consult `provenance/quality_issues.json` for explicit

@@ -54,9 +54,9 @@ coverage on all 464 evaluation recordings (3,483 clean responses from the
 ten-separate-frame `qwen38_v4_10f` replay). Coverage is
 not an accuracy claim or proof of complete human review. Selected Luna v5 also
 covers all 464 evaluation recordings (9,469 clean responses) and is integrated
-as **Luna 6** in the same CSV-driven paper workflow. Qwen3-VL, Qwen3.5,
-Qwen3.8 and Luna 6 receive ten separate frames per window; Molmo2 and Gemma 4
-receive eight-frame windows.
+as **Luna 6** in the same CSV-driven paper workflow. All six primary auditors
+receive ten separate frames per full window. The completed Molmo2 and Gemma 4
+refreshes supply 10,488 and 9,483 clean status responses, respectively.
 Every primary auditor is compared on each recording against that recording's own
 behavior tree: collection moved from one BT per 4-6 episodes to one per episode,
 so Qwen3-VL and Qwen3.5 were replayed on all 464 evaluation recordings

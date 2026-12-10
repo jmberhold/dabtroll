@@ -571,6 +571,8 @@ def run_qwen_generation(
     ctx: QwenContext,
     messages: List[Dict[str, Any]],
     max_new_tokens: int = 768,
+    *,
+    no_repeat_ngram_size: int = 0,
 ) -> Optional[str]:
     """Run text-only chat generation using HF chat template + greedy decoding."""
     if not ctx or not ctx.enabled:
@@ -587,10 +589,23 @@ def run_qwen_generation(
     )
     inputs = inputs.to(ctx.model.device)
 
+    decoding_kwargs: Dict[str, Any] = {}
+    if no_repeat_ngram_size:
+        from transformers import NoRepeatNGramLogitsProcessor
+
+        prompt_length = inputs["input_ids"].shape[-1]
+        no_repeat = NoRepeatNGramLogitsProcessor(no_repeat_ngram_size)
+
+        def block_repeated_output_ngrams(input_ids: Any, scores: Any) -> Any:
+            # The prompt contains the output schema; copying that scaffold is not repetition.
+            return no_repeat(input_ids[:, prompt_length:], scores)
+
+        decoding_kwargs["logits_processor"] = [block_repeated_output_ngrams]
     generated_ids = ctx.model.generate(
         **inputs,
         max_new_tokens=int(max_new_tokens),
         do_sample=False,
+        **decoding_kwargs,
     )
     return _trim_and_decode(ctx, inputs, generated_ids)
 
@@ -726,6 +741,8 @@ def run_qwen_generation_with_images(
     images,
     messages: List[Dict[str, Any]],
     max_new_tokens: int = 768,
+    *,
+    no_repeat_ngram_size: int = 0,
 ) -> Optional[str]:
     """Run generation for multi-image prompts, preserving chat-template formatting."""
     if not ctx or not ctx.enabled:
@@ -748,6 +765,7 @@ def run_qwen_generation_with_images(
             ctx,
             messages=[{"role": "user", "content": molmo_content}],
             max_new_tokens=max_new_tokens,
+            no_repeat_ngram_size=no_repeat_ngram_size,
         )
 
     if ctx.model_family == "qwen3_vl" and len(images) == 1:
@@ -869,8 +887,14 @@ def generate_text_video_response(
     frames,
     prompt_text: str,
     max_new_tokens: int = 768,
+    *,
+    no_repeat_ngram_size: int = 0,
 ) -> Optional[str]:
     """Convenience wrapper for multi-frame response generation."""
+    if no_repeat_ngram_size and (
+        ctx.model_family != "molmo2" or ctx.cloud_client is not None or ctx.vllm_client is not None
+    ):
+        raise ValueError("Video n-gram blocking requires local Molmo2.")
     frames = list(frames or [])
     if not frames:
         return None
@@ -884,6 +908,7 @@ def generate_text_video_response(
         images=frames,
         messages=messages,
         max_new_tokens=max_new_tokens,
+        no_repeat_ngram_size=no_repeat_ngram_size,
     )
 
 

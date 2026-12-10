@@ -42,8 +42,8 @@ SOURCES = {
     "qwen35": ("qwen35_mod1_v1_BTfix_*", "qwen35_mod1_v1"),
     "qwen38": ("qwen38_v4_10f_*", "qwen38_v4"),
     "luna6": ("luna6_v5_*", "luna6_v5"),
-    "molmo2": ("molmo2_8b_*", None),
-    "gemma4": ("gemma4_e4b_it_*", None),
+    "molmo2": ("molmo2_8b_10f_*", "molmo2_8b_v1"),
+    "gemma4": ("gemma4_e4b_it_10f_*", "gemma4_e4b_it_v1"),
     "qwen35_qwen3_prompt": ("qwen_3_5_20*", None),
 }
 HISTORICAL_CONFIGURATION_MODEL = "qwen35_qwen3_prompt"

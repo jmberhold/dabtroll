@@ -72,8 +72,8 @@ MODEL_SPECS = (
     ModelSpec("qwen3", "qwen3", 2, (), evaluation_sheet_name="qwen3_v1_BTfix"),
     ModelSpec("qwen35_qwen3_prompt", "qwen35_qwen3_prompt", 3, ("qwen3_5",)),
     ModelSpec("qwen35", "qwen35", 4, ("qwen3_5",), evaluation_sheet_name="qwen35_mod1_v1_BTfix"),
-    ModelSpec("molmo2", "molmo2", 5, ("molmo2",)),
-    ModelSpec("gemma4", "gemma4", 6, ("gemma4",)),
+    ModelSpec("molmo2", "molmo2", 5, ("molmo2",), evaluation_sheet_name="molmo2_8b_10f"),
+    ModelSpec("gemma4", "gemma4", 6, ("gemma4",), evaluation_sheet_name="gemma4_e4b_it_10f"),
 )
 # Evaluation episodes use the 10-frame separate-image replay; episode 1 keeps the 8-frame contact-sheet sheet.
 QWEN38_SPEC = ModelSpec("qwen38", "qwen38", 0, (), "qwen38_v4", evaluation_sheet_name="qwen38_v4_10f")
@@ -559,6 +559,8 @@ def _read_result_metadata(
             "max_new_tokens": config.get("status_max_new_tokens"),
             "video_input": health.get("video_input"), "enable_thinking": health.get("enable_thinking"),
             "backend": health.get("backend"), "cloud_model": health.get("cloud_model"),
+            **({"json_retry_ngram_size": health["molmo2_video_json_retry_ngram_size"]}
+               if "molmo2_video_json_retry_ngram_size" in health else {}),
             "cloud_api": health.get("cloud_api"),
             "reasoning_effort": health.get("cloud_reasoning_effort"),
             "window_source": config.get("window_source"),

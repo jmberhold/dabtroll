@@ -46,6 +46,12 @@ SUPPORTED_MODELS = [
     "luna",
     "cloud",
 ]
+MOLMO2_JSON_RETRY_NGRAM_SIZE = 8
+
+
+def _molmo2_json_retry_needed(text: str | None) -> bool:
+    body = (text or "").lstrip()
+    return body.startswith("{") and "}" not in body
 
 
 def b64_to_pil_rgb(b64_jpg: str) -> Image.Image:
@@ -261,6 +267,11 @@ def main():
     )
     ap.add_argument("--max_new_tokens", type=int, default=1024)
     ap.add_argument(
+        "--molmo2_video_json_retry",
+        action="store_true",
+        help="Retry an unclosed Molmo2 video JSON response once, blocking repeated 8-token phrases.",
+    )
+    ap.add_argument(
         "--bt_max_new_tokens",
         type=int,
         default=2048,
@@ -289,6 +300,8 @@ def main():
         help="Disable flash_attention_2 for Qwen3-VL even if available.",
     )
     args = ap.parse_args()
+    if args.molmo2_video_json_retry and args.model != "allenai/Molmo2-8B":
+        ap.error("--molmo2_video_json_retry requires --model allenai/Molmo2-8B.")
     if args.vllm_max_images is None:
         args.vllm_max_images = 10 if args.vllm_video_input == "frames" else 1
     if args.vllm_max_images < 1:
@@ -473,6 +486,7 @@ def _serve(args: argparse.Namespace, resources: ExitStack) -> None:
                 raise RuntimeError(f"Managed vLLM exited with code {returncode}; stopping mission server.")
             if not sock.poll(1000):
                 continue
+        retry_metadata = {}
         try:
             req = sock.recv_json()
 
@@ -521,6 +535,8 @@ def _serve(args: argparse.Namespace, resources: ExitStack) -> None:
                         "video_input": qwen_ctx.vllm_client.video_input if qwen_ctx.vllm_client else "frames",
                         **({"vllm_max_images": qwen_ctx.vllm_client.max_images} if qwen_ctx.vllm_client else {}),
                         "enable_thinking": bool(args.enable_thinking),
+                        **({"molmo2_video_json_retry_ngram_size": MOLMO2_JSON_RETRY_NGRAM_SIZE}
+                           if args.molmo2_video_json_retry else {}),
                         "device_arg": "remote" if is_cloud else args.device,
                         "torch_version": torch_version,
                         "cuda_version": cuda_version,
@@ -640,6 +656,20 @@ def _serve(args: argparse.Namespace, resources: ExitStack) -> None:
                     prompt_text=prompt_text,
                     max_new_tokens=int(effective_non_bt_tokens),
                 )
+                if args.molmo2_video_json_retry and _molmo2_json_retry_needed(text):
+                    retry_metadata["molmo2_video_json_retry"] = {
+                        "initial_text": text,
+                        "initial_latency_s": time.time() - t0,
+                        "no_repeat_ngram_size": MOLMO2_JSON_RETRY_NGRAM_SIZE,
+                    }
+                    print("[mission_engine_server] retrying unclosed Molmo2 video JSON with n-gram blocking")
+                    text = generate_text_video_response(
+                        qwen_ctx,
+                        frames=images,
+                        prompt_text=prompt_text,
+                        max_new_tokens=int(effective_non_bt_tokens),
+                        no_repeat_ngram_size=MOLMO2_JSON_RETRY_NGRAM_SIZE,
+                    )
             else:
                 if not prompt_text.strip():
                     prompt_text = "Describe the scene."
@@ -659,7 +689,10 @@ def _serve(args: argparse.Namespace, resources: ExitStack) -> None:
                     )
 
             dt = time.time() - t0
-            sock.send_json({"ok": True, "mode": "scene", "text": text, "latency_s": dt, **_cloud_metadata()})
+            sock.send_json({
+                "ok": True, "mode": "scene", "text": text, "latency_s": dt,
+                **_cloud_metadata(), **retry_metadata,
+            })
             print(f"[mission_engine_server] response ok mode={mode} latency_s={dt:.3f}")
         except zmq.error.Again:
             continue
@@ -669,6 +702,7 @@ def _serve(args: argparse.Namespace, resources: ExitStack) -> None:
                 "ok": False,
                 "error": str(e),
                 "traceback": traceback.format_exc(limit=8),
+                **retry_metadata,
             })
 
 

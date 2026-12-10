@@ -50,10 +50,9 @@ specified an explicit **eight-frame** window despite a four-second target.
 The saved original Qwen3.8 replay configs used that count: normal windows span 2.8
 simulation seconds first-to-last at 0.4 seconds per saved step. Molmo2, Gemma 4
 and the original-prompt Qwen3.5 sheet also used windows of at most eight frames;
-the corrected Qwen3-VL, Qwen3.5 and Qwen3.8 (`qwen38_v4_10f`) replays and Luna 6
-use ten-frame windows.
-These results remain measurements of their recorded input conditions, not the
-corrected nominal four-second protocol. See the
+all six primary auditors now use ten-frame windows, including Molmo2
+(`molmo2_8b_10f`) and Gemma 4 (`gemma4_e4b_it_10f`).
+The older sheets remain historical measurements rather than primary results. See the
 [timing contract and correction](status_prompt_experiments.md#timing-contract-and-historical-eight-frame-runs)
 before reproducing or comparing new runs; keep corrected timing separate from
 the immutable snapshot and original model/human sheets.
@@ -73,9 +72,10 @@ primary comparisons use each recording's own BT:
 | Qwen3.5 (model-specific prompt) | `qwen35_mod1_v1_BTfix` | [`qwen35_mod1_v1`](../config/status_prompts/qwen35_mod1_v1.txt) |
 
 The corrected replays cover all 464 evaluation recordings (Qwen3-VL: 7,000 clean
-mission responses; Qwen3.5: 8,928), with ten-frame windows. Molmo2, Gemma 4,
-Qwen3.8 and Luna 6 were already recorded against each recording's own BT and are
-unchanged. The earlier Qwen3-VL and Qwen3.5 sheets (`Sheet2`, `Sheet4`) remain in
+mission responses; Qwen3.5: 8,928), with ten-frame windows. Molmo2 and Gemma 4
+were subsequently replayed with ten frames on all 464 recordings (10,488 and
+9,483 clean status responses). Qwen3.8 and Luna 6 also use ten frames.
+The earlier Qwen3-VL and Qwen3.5 sheets (`Sheet2`, `Sheet4`) remain in
 the workbooks and release as superseded historical evidence; the visualization
 builder never falls back to them for evaluation episodes.
 
@@ -298,7 +298,8 @@ with human-only, model-only, and both-complete/missing-time events explicit.
 Zero seconds and exactly +/-2-second boundaries are valid.
 
 The primary evaluation tables include Qwen3-VL (`qwen3_v1_BTfix`), Qwen3.5's
-model-specific prompt (`qwen35_mod1_v1_BTfix`), Molmo2, Gemma 4, **Qwen3.8**, and
+model-specific prompt (`qwen35_mod1_v1_BTfix`), Molmo2 (`molmo2_8b_10f`),
+Gemma 4 (`gemma4_e4b_it_10f`), **Qwen3.8**, and
 **Luna 6**. Stage 2 also includes Qwen3.5's original prompt as a historical
 supplement restricted to runs on the final BT. Qwen3.8 uses only its selected prompt:
 `qwen38_*` and `node_<slot>_qwen38_*` CSV fields are sourced from the
@@ -318,9 +319,8 @@ exclusively from `luna6_v5`. The completed full run covers all 464 evaluation
 recordings with 9,469 clean responses; this is coverage, not an accuracy claim.
 Schema v4 includes its observations and cloud model/API/reasoning provenance.
 Luna's full windows contain ten separate images (3.6 seconds first-to-last), as
-do the Qwen3-VL, Qwen3.5 and Qwen3.8 evaluation replays; Molmo2 and Gemma 4 use
-eight-frame windows (2.8 seconds). Preserve this input-setting difference and
-the clock caveats when interpreting results.
+do the Qwen3-VL, Qwen3.5, Qwen3.8, Molmo2 and Gemma 4 evaluation replays.
+All six share the two-simulation-second cadence and six-frame startup window.
 
 **Luna video-clock calibration:** the original Luna replay environment had
 neither OpenCV nor PyAV, so its workbook `video_time_m:ss` values fell back to
@@ -336,8 +336,8 @@ numeric `video_time_s` is missing and no timing is scored. Seven evaluation
 videos are unreadable; none belongs to the 120 confirmed reviewed episodes. The
 same seven recordings have blank video times for the corrected Qwen3-VL,
 Qwen3.5 and Qwen3.8 replays, which write `simulation_no_video` clocks for them; their
-observations carry `timing_basis = unavailable_video_duration` (Molmo2 and
-Gemma 4 retain stored sheet times for these recordings).
+observations carry `timing_basis = unavailable_video_duration`; Molmo2 and
+Gemma 4 now follow the same convention.
 This is the established duration-ratio convention, not decoded
 per-frame event annotation or an assumption that simulation and playback
 seconds are equal. Source workbooks and completion classifications are unchanged.
